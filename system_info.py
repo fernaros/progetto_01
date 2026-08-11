@@ -203,6 +203,14 @@ def index():
                 .value { margin-top: 8px; font-size: 1.2rem; font-weight: 600; }
                 .storage { margin-top: 24px; }
                 ul { padding-left: 18px; }
+                .export-buttons { margin-top: 32px; display: flex; gap: 16px; }
+                .export-btn {
+                    background: #3b82f6; color: white; padding: 12px 24px;
+                    border: none; border-radius: 8px; cursor: pointer;
+                    text-decoration: none; display: inline-block;
+                    font-size: 14px; font-weight: 500;
+                }
+                .export-btn:hover { background: #2563eb; }
             </style>
         </head>
         <body>
@@ -227,6 +235,11 @@ def index():
                         {% endfor %}
                     </ul>
                 </div>
+
+                <div class="export-buttons">
+                    <a href="/export/json" class="export-btn">Esporta JSON</a>
+                    <a href="/export/csv" class="export-btn">Esporta CSV</a>
+                </div>
             </div>
         </body>
         </html>
@@ -235,10 +248,49 @@ def index():
     )
 
 
+@app.route("/export/json")
+def export_json():
+    hardware = get_macos_data()
+    return hardware, {
+        'Content-Type': 'application/json',
+        'Content-Disposition': 'attachment; filename=mac_hardware_report.json'
+    }
+
+
+@app.route("/export/csv")
+def export_csv():
+    import csv
+    from io import StringIO
+
+    hardware = get_macos_data()
+
+    output = StringIO()
+    writer = csv.writer(output)
+
+    writer.writerow(['Campo', 'Valore'])
+    writer.writerow(['Modello', hardware.get('model', '')])
+    writer.writerow(['Chip', hardware.get('chip', '')])
+    writer.writerow(['CPU', hardware.get('cpu', '')])
+    writer.writerow(['Core', hardware.get('cores', '')])
+    writer.writerow(['Memoria (GB)', hardware.get('memory_gb', '')])
+    writer.writerow(['GPU', hardware.get('gpu', '')])
+    writer.writerow(['Sistema', hardware.get('os_version', '')])
+    writer.writerow(['Host', hardware.get('hostname', '')])
+
+    writer.writerow([])
+    writer.writerow(['Unità di archiviazione', 'Dimensione'])
+    for drive in hardware.get('storage', []):
+        writer.writerow([drive.get('name', ''), drive.get('size', '')])
+
+    output.seek(0)
+    return output.getvalue(), {
+        'Content-Type': 'text/csv',
+        'Content-Disposition': 'attachment; filename=mac_hardware_report.csv'
+    }
+
+
 if __name__ == "__main__":
     if platform.system() != "Darwin":
         print("Questo programma funziona solo su macOS.")
         sys.exit(1)
     app.run(host="127.0.0.1", port=5000, debug=False)
-git config --global user.name "Fernando Rosini"
-git config --global user.email "tuo-email@example.com"
